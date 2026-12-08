@@ -1,4 +1,4 @@
-import { Building2, Hourglass, Plus, Search, Trash2 } from "lucide-react"
+import { Building2, Hourglass, Plus, Search, Trash2, UserPlus } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Avatar, Empty, Field, PageHeader, Panel, PanelHeader, StatusPill } from "@/components/kit"
@@ -11,13 +11,28 @@ import { cn } from "@/lib/utils"
 import { naira, useStore, type Role, type User } from "@/lib/store"
 
 export function UsersPage() {
-  const { users, departments, currentUser, approveUser, removeUser, setRole } = useStore()
+  const { users, departments, currentUser, approveUser, removeUser, setRole, createUser } = useStore()
   const [target, setTarget] = useState<User | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [f, setF] = useState({ name: "", email: "", role: "cashier" as Role, departmentId: "" })
   const pending = users.filter((u) => u.status === "pending")
+
+  const create = (e: React.FormEvent) => {
+    e.preventDefault()
+    const email = f.email.trim().toLowerCase()
+    if (!f.name.trim() || !email) return toast.error("Enter the user's name and email")
+    if (users.some((u) => u.email.toLowerCase() === email)) return toast.error("A user with this email already exists")
+    if (f.role === "service_staff" && !f.departmentId) return toast.error("Choose a department for service staff")
+    createUser({ name: f.name.trim(), email, role: f.role, departmentId: f.departmentId || undefined })
+    toast.success(`Account created. Login details sent to ${email}.`)
+    setCreating(false)
+    setF({ name: "", email: "", role: "cashier", departmentId: "" })
+  }
 
   return (
     <>
-      <PageHeader title="Users & roles" subtitle="Approve new staff, assign roles and remove access." />
+      <PageHeader title="Users & roles" subtitle="Create accounts, approve new staff, assign roles and remove access."
+        action={<Button onClick={() => setCreating(true)}><UserPlus className="size-4" /> Add user</Button>} />
       {pending.length > 0 && (
         <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <Hourglass className="size-4" /> {pending.length} user{pending.length > 1 ? "s are" : " is"} waiting for your approval.
@@ -72,6 +87,38 @@ export function UsersPage() {
         </Table>
       </Panel>
 
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add user</DialogTitle>
+            <DialogDescription>The account is active immediately. They will get an email to set their password.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={create} className="space-y-4">
+            <Field label="Full name"><Input className="h-10" placeholder="Ngozi Eze" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field label="Email"><Input className="h-10" type="email" placeholder="name@hospital.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+            <Field label="Role">
+              <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as Role })}>
+                <SelectTrigger className="h-10 w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="service_staff">Service staff</SelectItem>
+                  <SelectItem value="cashier">Cashier</SelectItem>
+                  <SelectItem value="admin">Administrator</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            {f.role === "service_staff" && (
+              <Field label="Department">
+                <Select value={f.departmentId} onValueChange={(v) => setF({ ...f, departmentId: v })}>
+                  <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Select a department" /></SelectTrigger>
+                  <SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+            )}
+            <DialogFooter><Button type="submit" className="h-10">Create account</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <DialogContent>
           <DialogHeader>
@@ -87,7 +134,6 @@ export function UsersPage() {
     </>
   )
 }
-
 export function DepartmentsPage() {
   const { departments, catalog, users, bills, addDepartment } = useStore()
   const [name, setName] = useState("")

@@ -6,10 +6,13 @@ import { naira, useStore } from "@/lib/store"
 // Public route. In production this should call GET /receipts/:receiptNo/verify on the backend.
 export default function VerifyPage() {
   const { receiptNo } = useParams()
-  const { bills, patients, departments } = useStore()
-  const bill = bills.find((b) => b.receiptNo === receiptNo && b.status === "paid")
-  const patient = patients.find((p) => p.id === bill?.patientId)
-  const valid = !!bill && !!patient
+  const { payments, bills, patients, departments } = useStore()
+  const payment = payments.find((p) => p.receiptNo === receiptNo)
+  const patient = patients.find((p) => p.id === payment?.patientId)
+  const valid = !!payment && !!patient
+  const depts = payment
+    ? [...new Set(payment.billIds.map((id) => departments.find((d) => d.id === bills.find((b) => b.id === id)?.departmentId)?.name))].join(", ")
+    : ""
 
   return (
     <div className="grid min-h-screen place-items-center bg-background p-4">
@@ -22,17 +25,17 @@ export default function VerifyPage() {
             </span>
             <h1 className={`font-display mt-4 text-2xl font-bold ${valid ? "text-emerald-800" : "text-red-800"}`}>{valid ? "Receipt verified" : "Receipt not found"}</h1>
             <p className={`mt-1 text-sm ${valid ? "text-emerald-700" : "text-red-700"}`}>
-              {valid ? "This payment was recorded by the hospital." : `No paid bill matches ${receiptNo}. Treat this receipt as unverified.`}
+              {valid ? "This payment was recorded by the hospital." : `No payment matches ${receiptNo}. Treat this receipt as unverified.`}
             </p>
           </div>
-          {valid && bill && patient && (
+          {valid && payment && patient && (
             <dl className="space-y-3 p-6 text-sm">
               {[
-                ["Receipt no.", bill.receiptNo ?? ""],
+                ["Receipt no.", payment.receiptNo],
                 ["Patient", patient.name],
-                ["Department", departments.find((d) => d.id === bill.departmentId)?.name ?? "-"],
-                ["Amount", naira(bill.total)],
-                ["Paid on", fmtDate(bill.paidAt)],
+                ["Departments", depts],
+                ["Amount", naira(payment.total)],
+                ["Paid on", fmtDate(payment.paidAt)],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
               ))}

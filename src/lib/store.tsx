@@ -90,7 +90,7 @@ function useStoreState() {
     approveUser: (id: string) => setUsers((p) => p.map((u) => (u.id === id ? { ...u, status: "approved" } : u))),
     removeUser: (id: string) => setUsers((p) => p.filter((u) => u.id !== id)),
 
-    
+
         createUser: (d: { name: string; email: string; role: Role; departmentId?: string }) => {
       const u: User = {
         id: uid(), name: d.name, email: d.email, role: d.role,
@@ -123,6 +123,7 @@ function useStoreState() {
     },
     // payment: clears EVERY pending bill of the patient with one transfer and one receipt
     clearPatientBills: (patientId: string, paymentRef: string) => {
+       if (currentUser?.role !== "cashier") return null
       const pending = bills.filter((b) => b.patientId === patientId && b.status === "pending")
       if (pending.length === 0) return null
       const paidAt = new Date().toISOString()

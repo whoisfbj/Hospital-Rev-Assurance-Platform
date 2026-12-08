@@ -9,14 +9,14 @@ A frontend for digitizing revenue collection in hospitals that don't use an EMR.
 | Role | Can do |
 |---|---|
 | **Admin** | See all users, create user accounts, approve and remove users, assign roles and departments, register service departments, register drugs and hospital services with prices |
-| **Service staff** (Pharmacy, Lab, Radiology, etc.) | Register patients, add charges to a patient's account for their own department, clear a patient's bills |
-| **Cashier** | Register patients, clear a patient's bills |
+| **Service staff** (Pharmacy, Lab, Radiology, etc.) | Register patients, add charges to a patient's account for their own department, view accounts, print receipts |
+| **Cashier** | Register patients, clear a patient's bills. The only role that can clear bills |
 
 ## Patient and billing flow
 
 1. A patient arrives. Name, phone number and email are taken and a unique patient ID is created.
 2. At each service point (Pharmacy, Lab, Radiology...) staff add charges to the patient's account. Each department's charges are stored as a separate **bill** under the same patient. The patient is alerted by SMS and email.
-3. The patient pays **once** for everything outstanding across all departments. Staff or a cashier clears the whole account with the bank transfer reference.
+3. The patient pays **once** for everything outstanding across all departments. Only a **cashier** can clear the account, entering the bank transfer reference.
 4. One **receipt** is issued for the payment, listing the charges grouped by department. It is emailed to the patient and can be printed. It carries a QR code that opens a public verification page.
 5. Payment records can be searched by patient ID, phone number or name.
 
@@ -94,7 +94,7 @@ src/
 
 ### Things the backend must handle
 
-- **Authentication and role enforcement.** The frontend hides screens by role, but the API must enforce permissions itself. Service staff should only be able to add charges for their own department.
+- **Authentication and role enforcement.** The frontend hides screens by role, but the API must enforce permissions itself. Service staff can only add charges for their own department, and only cashiers can call the clear endpoint.
 - **Account creation.** When an admin creates a user, the backend sends the user a link to set their own password. The frontend never handles passwords.
 - **Patient ID generation.** The frontend currently generates a random ID. It must be unique and server-generated.
 - **Receipt number generation.** Same as above. It must be unique and unguessable.

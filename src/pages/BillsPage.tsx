@@ -125,6 +125,7 @@ export default function BillsPage() {
   const [clearingId, setClearingId] = useState<string | null>(null)
   const [ref, setRef] = useState("")
   const canRaise = currentUser?.role === "service_staff"
+  const canClear = currentUser?.role === "cashier"
   const needle = q.trim().toLowerCase()
   const deptName = (id: string) => departments.find((d) => d.id === id)?.name ?? "-"
   const match = (p?: Patient) => !!p && (!needle || [p.uid, p.phone, p.name].some((x) => x.toLowerCase().includes(needle)))
@@ -186,7 +187,9 @@ export default function BillsPage() {
                           <p className="text-xs text-muted-foreground">Total due</p>
                           <p className="font-display text-xl font-bold tabular-nums">{naira(total)}</p>
                         </div>
-                        <Button onClick={() => setClearingId(patient.id)}>Clear all</Button>
+                        {canClear
+                      ? <Button onClick={() => setClearingId(patient.id)}>Clear all</Button>
+                      : <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Awaiting cashier</span>}
                       </div>
                       <div className="mt-4 space-y-3 rounded-lg bg-muted/50 p-4">
                         {items.map((b) => (
